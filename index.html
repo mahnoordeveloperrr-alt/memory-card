@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>🧠 memory card · fixed</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, rgb(11, 11, 41), rgb(16, 2, 70));
+      margin: 0;
+      padding: 1rem;
+    }
+
+    .game-container {
+      background: rgba(10, 10, 25, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 2.5rem;
+      padding: 2rem 2rem 2.5rem 2rem;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      width: min(100%, 650px);
+      transition: all 0.2s;
+    }
+
+    h1 {
+      text-align: center;
+      font-weight: 350;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      font-size: 2.1rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 0.5rem;
+    }
+
+    .subhead {
+      text-align: center;
+      color: rgba(220, 220, 255, 0.5);
+      letter-spacing: 2px;
+      margin-bottom: 1.5rem;
+      font-size: 1rem;
+    }
+
+    .stats-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 60px;
+      padding: 0.8rem 1.8rem;
+      margin: 0.5rem 0 1.8rem 0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(2px);
+      color: #e0e0ff;
+      font-size: 1.3rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .moves, .pairs-matched {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-message {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 400;
+      color: #f0f0f0;
+      padding: 0.6rem;
+      margin: 1rem 0 1.5rem 0;
+      background: rgba(0,0,0,0.2);
+      border-radius: 40px;
+      letter-spacing: 1px;
+    }
+
+    /* card grid */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 1.5rem 0 2rem 0;
+    }
+
+    .card {
+      aspect-ratio: 1 / 1;
+      background: rgba(25, 20, 45, 0.8);
+      border: 2px solid rgba(220, 230, 255, 0.2);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      color: white;
+      transform-style: preserve-3d;
+      user-select: none;
+    }
+
+    .card:hover:not(.matched):not(.flipped) {
+      background: rgba(50, 45, 75, 0.9);
+      border-color: rgba(255, 255, 255, 0.4);
+      transform: scale(1.02);
+    }
+
+    .card.flipped {
+      background: rgba(90, 80, 130, 0.9);
+      border-color: rgba(255, 255, 255, 0.6);
+      transform: scale(1.01);
+    }
+
+    .card.matched {
+      background: rgba(60, 80, 100, 0.8);
+      border-color: rgba(200, 220, 255, 0.5);
+      cursor: default;
+      opacity: 0.9;
+      transform: scale(0.98);
+    }
+
+    .restart-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.4rem;
+      font-weight: 400;
+      padding: 0.8rem 2.5rem;
+      border-radius: 60px;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      letter-spacing: 2px;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+      transition: 0.15s;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+    }
+
+    .restart-btn:hover {
+      background: rgba(100, 110, 140, 0.25);
+      border-color: rgba(255, 255, 255, 0.5);
+      transform: scale(1.01);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
+    }
+
+    .footer-note {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.2);
+      font-size: 0.9rem;
+      margin-top: 1.8rem;
+      letter-spacing: 2px;
+    }
+
+    /* responsive tweaks */
+    @media (max-width: 500px) {
+      .game-container {
+        padding: 1.5rem 1rem 2rem 1rem;
+        border-radius: 2rem;
+      }
+      h1 {
+        font-size: 1.8rem;
+      }
+      .board {
+        gap: 8px;
+      }
+      .card {
+        font-size: 2rem;
+        border-radius: 16px;
+      }
+      .stats-panel {
+        font-size: 1.1rem;
+        padding: 0.6rem 1.2rem;
+      }
+      .status-message {
+        font-size: 1.2rem;
+      }
+      .restart-btn {
+        font-size: 1.2rem;
+        padding: 0.6rem 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>◈ MEMORY CARD ◈</h1>
+    <div class="subhead">match the pairs</div>
+
+    <div class="stats-panel">
+      <div class="moves">🔁 MOVES: <span id="moveCount">0</span></div>
+      <div class="pairs-matched">✔️ PAIRS: <span id="pairCount">0</span> / 8</div>
+    </div>
+
+    <div class="status-message" id="statusMsg">✨ find all pairs ✨</div>
+
+    <div class="board" id="board">
+      <!-- cards will be inserted by js -->
+    </div>
+
+    <button class="restart-btn" id="restartBtn">
+      <span>↻</span> NEW GAME
+    </button>
+    <div class="footer-note">✧ 4x4 · 8 pairs ✧</div>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- GAME CONFIG ----------
+      const symbols = ['🍎', '🍌', '🍒', '🍇', '🥝', '🍊', '🍉', '🍓']; // 8 pairs
+      const totalPairs = symbols.length;
+      let cards = [];
+      let flippedIndices = [];     // store indices of currently flipped (max 2)
+      let matchedPairs = 0;
+      let moves = 0;
+      let lockBoard = false;       // prevent clicking during animations / after match
+      let gameFinished = false;
+
+      // DOM elements
+      const boardEl = document.getElementById('board');
+      const moveSpan = document.getElementById('moveCount');
+      const pairSpan = document.getElementById('pairCount');
+      const statusMsg = document.getElementById('statusMsg');
+      const restartBtn = document.getElementById('restartBtn');
+
+      // Helper: shuffle array (Fisher-Yates)
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      // Initialize cards: duplicate symbols, shuffle
+      function createCardDeck() {
+        let deck = [...symbols, ...symbols]; // 16 cards
+        return shuffleArray(deck);
+      }
+
+      // Update stats display
+      function updateStats() {
+        moveSpan.textContent = moves;
+        pairSpan.textContent = matchedPairs;
+      }
+
+      // Check if game is won
+      function checkWin() {
+        if (matchedPairs === totalPairs) {
+          gameFinished = true;
+          statusMsg.textContent = '🎉 YOU WIN! 🎉';
+          // show alert after short delay so screen updates first
+          setTimeout(() => {
+            alert(`Congratulations! You've matched all pairs in ${moves} moves.`);
+          }, 50);
+          return true;
+        }
+        return false;
+      }
+
+      // Flip back two cards (if not matched) – FIXED: clear text content
+      function flipBack() {
+        if (flippedIndices.length !== 2) return;
+
+        const [idx1, idx2] = flippedIndices;
+        const card1 = cards[idx1];
+        const card2 = cards[idx2];
+
+        // If they are already matched, do nothing (safety)
+        if (card1.matched || card2.matched) return;
+
+        // Get card elements
+        const cardEl1 = document.querySelector(`.card[data-index="${idx1}"]`);
+        const cardEl2 = document.querySelector(`.card[data-index="${idx2}"]`);
+
+        // Remove flipped class and clear symbol text (hide)
+        if (cardEl1) {
+          cardEl1.classList.remove('flipped');
+          cardEl1.textContent = '';   // ← hide symbol
+        }
+        if (cardEl2) {
+          cardEl2.classList.remove('flipped');
+          cardEl2.textContent = '';   // ← hide symbol
+        }
+
+        // Reset flipped state in array
+        card1.flipped = false;
+        card2.flipped = false;
+
+        flippedIndices = [];
+        lockBoard = false;
+      }
+
+      // Handle card click
+      function handleCardClick(e) {
+        const cardEl = e.currentTarget;
+        const index = parseInt(cardEl.getAttribute('data-index'), 10);
+        const card = cards[index];
+
+        // Conditions to ignore click:
+        if (lockBoard || gameFinished || card.matched || card.flipped) return;
+
+        // If two cards already flipped, should not happen due to lock, but safety
+        if (flippedIndices.length === 2) return;
+
+        // Flip current card: show symbol
+        card.flipped = true;
+        cardEl.classList.add('flipped');
+        cardEl.textContent = card.symbol;
+
+        // Add to flipped indices
+        flippedIndices.push(index);
+
+        // If exactly 2 cards flipped, increase move counter
+        if (flippedIndices.length === 2) {
+          moves++;
+          updateStats();
+
+          const idx1 = flippedIndices[0];
+          const idx2 = flippedIndices[1];
+          const card1 = cards[idx1];
+          const card2 = cards[idx2];
+
+          // Check match
+          if (card1.symbol === card2.symbol) {
+            // matched
+            card1.matched = true;
+            card2.matched = true;
+            card1.flipped = false;   // not flipped anymore, now matched
+            card2.flipped = false;
+            matchedPairs++;
+            updateStats();
+
+            // Mark card elements as matched (add class, keep symbol)
+            const el1 = document.querySelector(`.card[data-index="${idx1}"]`);
+            const el2 = document.querySelector(`.card[data-index="${idx2}"]`);
+            if (el1) {
+              el1.classList.add('matched');
+              el1.classList.remove('flipped');
+              // textContent already has symbol, keep it
+            }
+            if (el2) {
+              el2.classList.add('matched');
+              el2.classList.remove('flipped');
+            }
+
+            // Clear flipped indices
+            flippedIndices = [];
+
+            // Check win condition
+            if (checkWin()) {
+              // gameFinished true, no more moves
+            } else {
+              statusMsg.textContent = '✔️ good job! keep going';
+            }
+            // No lock, board is free for next move
+          } else {
+            // no match, schedule flip back after short delay
+            lockBoard = true;
+            statusMsg.textContent = '❌ not a match...';
+            setTimeout(() => {
+              flipBack();
+              if (!gameFinished) {
+                statusMsg.textContent = '✨ find all pairs ✨';
+              }
+            }, 700);
+          }
+        } else {
+          // first card flipped, just update status
+          statusMsg.textContent = '👆 pick another';
+        }
+      }
+
+      // Render board from cards array
+      function renderBoard() {
+        boardEl.innerHTML = '';
+        cards.forEach((card, index) => {
+          const cardEl = document.createElement('div');
+          cardEl.className = 'card';
+          if (card.matched) {
+            cardEl.classList.add('matched');
+            cardEl.textContent = card.symbol; // show symbol for matched cards
+          } else if (card.flipped) {
+            cardEl.classList.add('flipped');
+            cardEl.textContent = card.symbol;
+          } else {
+            cardEl.textContent = ''; // hidden
+          }
+          cardEl.setAttribute('data-index', index);
+          cardEl.addEventListener('click', handleCardClick);
+          boardEl.appendChild(cardEl);
+        });
+      }
+
+      // Reset game completely
+      function resetGame() {
+        // create new shuffled deck
+        const deck = createCardDeck();
+        cards = deck.map((symbol) => ({
+          symbol: symbol,
+          flipped: false,
+          matched: false,
+        }));
+        flippedIndices = [];
+        matchedPairs = 0;
+        moves = 0;
+        lockBoard = false;
+        gameFinished = false;
+        updateStats();
+        statusMsg.textContent = '✨ find all pairs ✨';
+        renderBoard();
+      }
+
+      // Attach restart event
+      restartBtn.addEventListener('click', resetGame);
+
+      // Initial reset
+      resetGame();
+    })();
+  </script>
+</body>
+</html>
